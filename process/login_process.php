@@ -1,46 +1,36 @@
-<?php  
+<?php
 session_start();
 
-if(isset($_GET['action'])) {
-	if($_GET['action']=="logout") {
-		unset($_SESSION['mylogin_username']);
-		header("location: ../login.php");
-	}
+if (($_GET['action'] ?? '') === 'logout') {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../login.php');
+    exit;
 }
 
-if(isset($_POST['btnsubmit'])) {
-	$iduser = $_POST['idlogin'];
-	$password = $_POST['passlogin'];
-
-	$mysqli = new mysqli("localhost", "root", "", "mtt_lelangonline");
-
-	$sql0 = "select salt from users where iduser=?";
-	$stmt = $mysqli->prepare($sql0);
-	$stmt->bind_param("s", $iduser);
-	$stmt->execute();
-
-	$result = $stmt->get_result();
-	if($row = $result->fetch_assoc()){
-		$salt = $row['salt'];
-		$pwd_hash = sha1(sha1($password).$salt);
-
-		$sql = "select * from users where iduser=? And password=?";
-		$stmt = $mysqli->prepare($sql);
-		$stmt->bind_param("ss", $iduser, $pwd_hash);
-		$stmt->execute();
-		$result = $stmt ->get_result();
-		if($row = $result->fetch_assoc()){
-			$_SESSION['mylogin_username'] = $row['name'];
-			$_SESSION['mylogin_userid'] = $row['iduser'];
-			header("location: ../home.php");
-		} else{
-			$_SESSION['error'] = "Salah User ID/password";
-			header("location: ../login.php");
-		}
-	} else {
-		$_SESSION['error'] = "Salah User ID/password";
-		header("location: ../login.php");
-	}
+$iduser = $_POST['idlogin'] ?? '';
+$password = $_POST['passlogin'] ?? '';
+if (is_string($iduser) && is_string($password) && $iduser !== '' && $password !== ''
+    && strlen($password) <= 72 && !str_contains($password, "\0")) {
+    try {
+        $mysqli = require __DIR__ . '/../database/connect.php';
+        $stmt = $mysqli->prepare('SELECT iduser, name, password FROM users WHERE iduser = ?');
+        $stmt->bind_param('s', $iduser);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if ($row && password_verify($password, (string) $row['password'])) {
+            session_regenerate_id(true);
+            $_SESSION['mylogin_username'] = $row['name'];
+            $_SESSION['mylogin_userid'] = $row['iduser'];
+            header('Location: ../home.php');
+            exit;
+        }
+    } catch (mysqli_sql_exception $error) {
+        $_SESSION['error'] = 'Login tidak tersedia. Coba lagi nanti.';
+        header('Location: ../login.php');
+        exit;
+    }
 }
 
-?>
+$_SESSION['error'] = 'Salah User ID/password';
+header('Location: ../login.php');

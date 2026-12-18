@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Ilustrasi jam dinding">
+ <rect width="400" height="400" fill="#c0deda"/>
+ <circle cx="200" cy="208" r="133" fill="#94b7b3"/>
+ <circle cx="200" cy="200" r="133" fill="#1b4841"/>
+ <circle cx="200" cy="200" r="115" fill="#fff1dd"/>
+ <path d="M200 93v16m107 91h-16M200 307v-16M93 200h16" stroke="#1b4841" stroke-width="8"/>
+ <path d="M151 174l49 26 51-69" fill="none" stroke="#1b4841" stroke-width="10" stroke-linecap="round"/>
+ <path d="M200 200l45 72" stroke="#cf6446" stroke-width="4"/>
+ <circle cx="200" cy="200" r="10" fill="#cf6446"/>
+</svg>

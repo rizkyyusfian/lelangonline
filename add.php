@@ -2,7 +2,7 @@
 	session_start();
 	if(!isset($_SESSION['mylogin_username']))
 	{
-		header("location: login.php");
+		header("location: login.php"); exit;
 	}
 ?>
 <!DOCTYPE html>
@@ -36,9 +36,14 @@
 <link href="assets/css/pages/tasks.css" rel="stylesheet" type="text/css"/>
 <link href="assets/css/themes/default.css" rel="stylesheet" type="text/css" id="style_color"/>
 <link href="assets/css/custom.css" rel="stylesheet" type="text/css"/>
-<script type="text/javascript" src="style/jquery-2.1.4.min.js"></script>
 <!-- END THEME STYLES -->
 <link rel="shortcut icon" href=""/>
+<style>
+.page-content {min-width:0;overflow-x:auto;overflow-wrap:anywhere}
+.page-content img {max-width:100%;object-fit:contain}
+.page-content a:focus-visible, .page-sidebar a:focus-visible {outline:3px solid #de8427}
+@media(max-width:700px){.page-content h1{font-size:1.5em}.page-content img{max-height:250px}.page-content .input-large{max-width:100%}}
+</style>
 </head>
 <!-- END HEAD -->
 <!-- BEGIN BODY -->
@@ -47,7 +52,7 @@
 <div class="header navbar navbar-fixed-top">
 	<!-- BEGIN TOP NAVIGATION BAR -->
 	<div class="header-inner">
-		<!-- BEGIN LOGO -->
+		<a href="home.php" style="color:white;font-size:20px;line-height:42px;padding-left:16px">Auksien Online</a>
 		<!-- END LOGO -->
 		<!-- BEGIN RESPONSIVE MENU TOGGLER -->
 		<a href="javascript:;" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
@@ -79,14 +84,7 @@
 					</div>
 					<!-- BEGIN SIDEBAR TOGGLER BUTTON -->
 				</li>
-				<li class="sidebar-search-wrapper">
-					<form class="search-form" role="form" action="index.html" method="get">
-						<div class="input-icon right">
-							<i class="icon-magnifier"></i>
-							<input type="text" class="form-control" name="query" placeholder="Search...">
-						</div>
-					</form>
-				</li>
+				
 				<li class="start active ">
 					<a href="home.php">
 					<i class="icon-home"></i>
@@ -110,7 +108,7 @@
 		<div class="page-content">
 		
 			<form id="frmData" method="POST" action="process/add_process.php" enctype=multipart/form-data>
-				<h1>Welcome <b><?php echo $_SESSION['mylogin_username'] ?></b></h1>
+				<h1>Welcome <b><?php echo htmlspecialchars($_SESSION['mylogin_username'], ENT_QUOTES, 'UTF-8') ?></b></h1>
 				<h3>Isi data item yang ingin anda lelang</h3>
 				<br><br>
 				<div class="form-body">
@@ -118,7 +116,7 @@
 						<label>Nama Item :</label>
 						<div class="input-icon">
 							<i class="fa fa-clipboard"></i>
-							<input type="text" name="itemname" class="form-control" placeholder="Isi Nama Item">
+							<input type="text" name="itemname" maxlength="45" required class="form-control" placeholder="Isi Nama Item">
 						</div>
 					</div>
 
@@ -126,7 +124,7 @@
 						<label>Harga</label>
 						<div class="input-icon">
 							<i class="fa fa-money"></i>
-							<input type="text" name="itemprice" class="form-control" placeholder="Isi Harga awal Item">
+							<input type="number" min="1" max="1000000000" required name="itemprice" class="form-control" placeholder="Isi Harga awal Item">
 						</div>
 					</div>
 
@@ -134,7 +132,7 @@
 						<label>Choose Image</label>
 						<div class="input-icon">
 							<i class="fa fa-file-image-o"></i>
-							<input type="file" name="itempicture" class="form-control" placeholder="Pilih Gambar">
+							<input type="file" name="itempicture" accept="image/png,image/jpeg" required class="form-control" placeholder="Pilih Gambar">
 						</div>
 						<p>
 							<?php
@@ -184,48 +182,15 @@
 <script src="assets/plugins/jquery.blockui.min.js" type="text/javascript"></script>
 <script src="assets/plugins/uniform/jquery.uniform.min.js" type="text/javascript"></script>
 <!-- END CORE PLUGINS -->
-<!-- BEGIN PAGE LEVEL PLUGINS -->
-<script src="assets/plugins/jqvmap/jqvmap/jquery.vmap.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.russia.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.world.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.europe.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.germany.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.usa.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/data/jquery.vmap.sampledata.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery.peity.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery.pulsate.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery-knob/js/jquery.knob.js" type="text/javascript"></script>
-<script src="assets/plugins/flot/jquery.flot.js" type="text/javascript"></script>
-<script src="assets/plugins/flot/jquery.flot.resize.js" type="text/javascript"></script>
-<script src="assets/plugins/bootstrap-daterangepicker/moment.min.js" type="text/javascript"></script>
-<script src="assets/plugins/bootstrap-daterangepicker/daterangepicker.js" type="text/javascript"></script>
-<script src="assets/plugins/gritter/js/jquery.gritter.js" type="text/javascript"></script>
-<!-- IMPORTANT! fullcalendar depends on jquery-ui-1.10.3.custom.min.js for drag & drop support -->
-<script src="assets/plugins/fullcalendar/fullcalendar/fullcalendar.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery-easypiechart/jquery.easypiechart.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery.sparkline.min.js" type="text/javascript"></script>
 <!-- END PAGE LEVEL PLUGINS -->
 <!-- BEGIN PAGE LEVEL SCRIPTS -->
 <script src="assets/scripts/app.js" type="text/javascript"></script>
-<script src="assets/scripts/index.js" type="text/javascript"></script>
-<script src="assets/scripts/tasks.js" type="text/javascript"></script>
 <!-- END PAGE LEVEL SCRIPTS -->
 <script>
 jQuery(document).ready(function() {
    App.init(); // initlayout and core plugins
-   Index.init();
-   Index.initJQVMAP(); // init index page's custom scripts
-   Index.initCalendar(); // init index page's custom scripts
-   Index.initCharts(); // init index page's custom scripts
-   Index.initChat();
-   Index.initMiniCharts();
-   Index.initPeityElements();
-   Index.initKnowElements();
-   Index.initDashboardDaterange();
-   Tasks.initDashboardWidget();
 });
 </script>
-<script type="text/javascript" src="style/jquery-2.1.4.min.js"></script>
 <!-- END JAVASCRIPTS -->
 </body>
 <!-- END BODY -->

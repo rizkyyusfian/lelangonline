@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Ilustrasi kamera saku">
+ <rect width="400" height="400" fill="#ffdfba"/>
+ <ellipse cx="200" cy="290" rx="125" ry="12" fill="#e6bb8f"/>
+ <rect x="95" y="110" width="48" height="30" rx="7" fill="#293c3a"/>
+ <rect x="60" y="125" width="280" height="155" rx="24" fill="#f8f3e7"/>
+ <path fill="#24524a" d="M60 162h280v83H60z"/>
+ <circle cx="215" cy="202" r="73" fill="#e1d8c7"/>
+ <circle cx="215" cy="202" r="63" fill="#1c3032"/>
+ <circle cx="215" cy="202" r="43" fill="#356161"/>
+ <circle cx="215" cy="202" r="27" fill="#182626"/>
+ <circle cx="235" cy="178" r="10" fill="#e8fff7"/>
+ <circle cx="97" cy="192" r="9" fill="#f2874b"/>
+</svg>

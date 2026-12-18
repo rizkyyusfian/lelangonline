@@ -1,66 +1,42 @@
 <?php
 session_start();
-date_default_timezone_set("Asia/Jakarta");
-
-function folder_exist($folder) 
-{
-    // Get canonicalized absolute pathname
-    $path = realpath($folder);
-
-    // If it exist, check if it's a directory
-    if($path !== false AND is_dir($path)) 
-    {
-        // Return canonicalized absolute pathname
-        return $path;
-    }
-
-    // Path/folder does not exist
-    return false;
+date_default_timezone_set('Asia/Jakarta');
+$owner = $_SESSION['mylogin_userid'] ?? null;
+if (!$owner) {
+    http_response_code(403);
+    exit;
 }
-
-	$iduser = $_SESSION['mylogin_userid'];
-	$itemname = $_POST['itemname'];
-	$itemdate = date('Y-m-d H:i:s');
-	$itemprice = $_POST['itemprice'];
-	$itemstatus = "OPEN";
-	$itempicture = substr(basename($_FILES["itempicture"]["name"]), -3);
-
-	$mysqli = new mysqli("localhost", "root", "", "mtt_lelangonline");
-
-	$sql = "INSERT INTO items(iduser_owner, name, date_posting, price_initial, status, image_extension) VALUES(?,?,?,?,?,?)";
-	$stmt = $mysqli->prepare($sql);
-	$stmt->bind_param("sssdss", $iduser, $itemname, $itemdate, $itemprice, $itemstatus, $itempicture);
-
-
-	if($_FILES['itempicture']['name'])  
-	{       
-    	//if no errors...
-		if(!$_FILES['itempicture']['error'])  
-		{
-			$path = "../folder_item";
-			if(!folder_exist($path))
-		    {
-		        mkdir($path, 0777);
-            }
-			$filename = $itemname.".".$itempicture;
-            $destination = $path."/".$filename;
-			move_uploaded_file($_FILES['itempicture']['tmp_name'], $destination);
-
-			$stmt->execute();
-			$_SESSION['statusAdd'] = 'Congratulations!  Your Item Successfully Added to the Bidding List.';
-			header("location: ../home.php");
-		}
-		else
-		{
-			$_SESSION['statusAdd'] = 'Ooops!  Your upload triggered the following error: ' .$_FILES['itempicture']['error']; 
-			header("location: ../add.php");
-		}
-	}
-	else
-	{
-		$_SESSION['statusAdd'] = 'Ooops!  Your upload triggered the following error: ' .$_FILES['itempicture']['error'];
-		header("location: ../add.php");
-	}
-	$stmt->close();
-	$mysqli->close();
-?>
+function rejectUpload(string $message): never {
+    $_SESSION['statusAdd'] = $message;
+    header('Location: ../add.php');
+    exit;
+}
+$name = trim((string) ($_POST['itemname'] ?? ''));
+$price = filter_input(INPUT_POST, 'itemprice', FILTER_VALIDATE_INT);
+$file = $_FILES['itempicture'] ?? [];
+if (!preg_match('/^[\pL\pN _-]{1,45}$/uD', $name) || $price < 1 || $price > 1000000000
+    || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || $file['size'] > 5000000) {
+    rejectUpload('Check item name, price and image (maximum 5 MB).');
+}
+$type = @getimagesize($file['tmp_name'])[2] ?? null;
+$ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][$type] ?? null;
+if (!$ext) rejectUpload('Choose a JPEG or PNG image.');
+$db = require __DIR__ . '/../database/connect.php';
+$folder = __DIR__ . '/../folder_item';
+if (!is_dir($folder) && !mkdir($folder, 0755)) rejectUpload('Upload directory unavailable.');
+$path = "$folder/$name.$ext";
+$output = @fopen($path, 'xb');
+if (!$output) rejectUpload('Choose another item name.');
+try {
+    $written = stream_copy_to_stream(fopen($file['tmp_name'], 'rb'), $output);
+    fclose($output);
+    if ($written !== $file['size']) throw new RuntimeException();
+    $stmt = $db->prepare("INSERT INTO items(iduser_owner,name,date_posting,price_initial,status,image_extension)
+                          VALUES(?,?,?,?,'OPEN',?)");
+    $stmt->execute([$owner, $name, date('Y-m-d H:i:s'), $price, $ext]);
+} catch (Throwable $error) {
+    unlink($path);
+    rejectUpload('Could not save item.');
+}
+$_SESSION['statusAdd'] = 'Item successfully added.';
+header('Location: ../home.php');

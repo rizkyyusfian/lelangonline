@@ -1,35 +1,17 @@
 <?php
 session_start();
-
-if($_POST['btnCancel'])
-{
-	$status ="CANCEL";
-	$iditem = $_GET['iditem'];
-	$iduser = $_GET['iduser_owner'];
-
-	$mysqli = new mysqli("localhost", "root", "", "mtt_lelangonline");
-
-	$sql = "update items set status=? where iditem=? and iduser_owner=?";
-	$stmt = $mysqli->prepare($sql);
-	$stmt->bind_param("sis", $status, $iditem, $iduser);
-	$stmt->execute();
-	header("location: ../home.php");
+$owner = $_SESSION['mylogin_userid'] ?? null;
+$id = (int) ($_GET['iditem'] ?? 0);
+if (!$owner || (!isset($_POST['btnCancel']) && !isset($_POST['btnOpen']))) {
+    http_response_code(403);
+    exit;
 }
-
-if ($_POST['btnOpen'])
-{
-	$status ="OPEN";
-	$iduser = $_GET['iduser_owner'];
-	$iditem = $_GET['iditem'];
-
-	$mysqli = new mysqli("localhost", "root", "", "mtt_lelangonline");
-
-	$sql = "UPDATE items set status=? where iditem=? AND iduser_owner=?";
-	$stmt = $mysqli->prepare($sql);
-	$stmt->bind_param("sis", $status, $iditem, $iduser);
-	$stmt->execute();
-	header("location: ../home.php");
+[$from, $to] = isset($_POST['btnCancel']) ? ['OPEN', 'CANCEL'] : ['CANCEL', 'OPEN'];
+$db = require __DIR__ . '/../database/connect.php';
+$stmt = $db->prepare('UPDATE items SET status=? WHERE iditem=? AND iduser_owner=? AND status=?');
+$stmt->execute([$to, $id, $owner, $from]);
+if (!$stmt->affected_rows) {
+    http_response_code(403);
+    exit;
 }
-
-$mysqli->close();
-?>
+header('Location: ../home.php');

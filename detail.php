@@ -1,5 +1,32 @@
 <?php 
 	session_start();
+    if (!isset($_SESSION['mylogin_userid'])) {
+        header('Location: login.php');
+        exit;
+    }
+    $iditem = (int) ($_GET['iditem'] ?? 0);
+    $idoffer = $_SESSION['mylogin_userid'];
+    $mysqli = require __DIR__ . '/database/connect.php';
+    $msg = '';
+    if (isset($_POST['submit'])) {
+        $offer = filter_input(INPUT_POST, 'bid', FILTER_VALIDATE_INT);
+        $mysqli->begin_transaction();
+        $stmt = $mysqli->prepare("SELECT price_initial FROM items
+            WHERE iditem=? AND status='OPEN' AND iduser_owner<>? FOR UPDATE");
+        $stmt->execute([$iditem, $idoffer]);
+        $item = $stmt->get_result()->fetch_assoc();
+        $stmt = $mysqli->prepare('SELECT MAX(price_offer) FROM biddings WHERE iditem=?');
+        $stmt->execute([$iditem]);
+        $highest = $stmt->get_result()->fetch_row()[0] ?? 0;
+        if (!$item || $offer < $item['price_initial'] || $offer <= $highest || $offer > 1000000000) {
+            $msg = 'Tawaran ditolak. Periksa status dan harga tertinggi.';
+        } else {
+            $stmt = $mysqli->prepare('INSERT INTO biddings (iduser,iditem,price_offer,is_winner)
+                VALUES(?,?,?,0) ON DUPLICATE KEY UPDATE price_offer=VALUES(price_offer)');
+            $stmt->execute([$idoffer, $iditem, $offer]);
+        }
+        $mysqli->commit();
+    }
 	date_default_timezone_set("Asia/Jakarta");
 ?>
 <!DOCTYPE html>
@@ -33,12 +60,17 @@
 <link href="assets/css/pages/tasks.css" rel="stylesheet" type="text/css"/>
 <link href="assets/css/themes/default.css" rel="stylesheet" type="text/css" id="style_color"/>
 <link href="assets/css/custom.css" rel="stylesheet" type="text/css"/>
-<script type="text/javascript" src="style/jquery-2.1.4.min.js"></script>
 <style type="text/css">
 	.hide {display: none;}
 </style>
 <!-- END THEME STYLES -->
 <link rel="shortcut icon" href=""/>
+<style>
+.page-content {min-width:0;overflow-x:auto;overflow-wrap:anywhere}
+.page-content img {max-width:100%;object-fit:contain}
+.page-content a:focus-visible, .page-sidebar a:focus-visible {outline:3px solid #de8427}
+@media(max-width:700px){.page-content h1{font-size:1.5em}.page-content img{max-height:250px}.page-content .input-large{max-width:100%}}
+</style>
 </head>
 <!-- END HEAD -->
 <!-- BEGIN BODY -->
@@ -47,7 +79,7 @@
 <div class="header navbar navbar-fixed-top">
 	<!-- BEGIN TOP NAVIGATION BAR -->
 	<div class="header-inner">
-		<!-- BEGIN LOGO -->
+		<a href="home.php" style="color:white;font-size:20px;line-height:42px;padding-left:16px">Auksien Online</a>
 		<!-- END LOGO -->
 		<!-- BEGIN RESPONSIVE MENU TOGGLER -->
 		<a href="javascript:;" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
@@ -79,14 +111,7 @@
 					</div>
 					<!-- BEGIN SIDEBAR TOGGLER BUTTON -->
 				</li>
-				<li class="sidebar-search-wrapper">
-					<form class="search-form" role="form" action="index.html" method="get">
-						<div class="input-icon right">
-							<i class="icon-magnifier"></i>
-							<input type="text" class="form-control" name="query" placeholder="Search...">
-						</div>
-					</form>
-				</li>
+				
 				<li class="start active ">
 					<a href="home.php">
 					<i class="icon-home"></i>
@@ -115,43 +140,7 @@
 	<div class="page-content-wrapper">
 		<div class="page-content">
 			<?php
-				if(isset($_SESSION['mylogin_username'])) {
-					$mysqli = new mysqli("localhost", "root", "mysql", "mtt_lelangonline");
-
-					$iditem = $_GET['iditem'];
-					$iduser = $_GET['iduser_owner'];
-					$idoffer = $_SESSION['mylogin_userid'];
-					$is_winner = 0;
-					$price = $_GET['price_initial'];
-
-					$msg = "";
-					if (isset($_POST['submit'])) {
-
-						$sql3 = "select *, MAX(price_offer) as highestbid from biddings where iditem=?";
-						$stmt = $mysqli->prepare($sql3);
-						$stmt->bind_param("s", $iditem);
-						$stmt->execute();
-						$result = $stmt->get_result();
-						$row = $result->fetch_assoc();
-
-						$highestbid = $row['highestbid'];
-						$offer = $_POST['bid'];
-
-						if($offer >= $price) {
-							if($offer >= $highestbid) {
-								$sql = "insert into biddings values(?,?,?,?)";
-								$stmt = $mysqli->prepare($sql);
-								$stmt->bind_param("sidi", $idoffer, $iditem, $offer, $is_winner);
-								$stmt->execute();
-							} else {
-								$msg = "Tawaran tidak boleh lebih rendah dari bid yang sudah ada!";
-							}
-						} else {
-							$msg = "Tawaran tidak boleh lebih rendah dari nilai awal bid!";
-						}
-					}
-
-						$sql = "select items.iditem, items.iduser_owner, users.name as owner, items.name, items.date_posting, items.price_initial, items.status, items.image_extension from items INNER JOIN users on items.iduser_owner = users.iduser where iditem=?";
+				$sql = "select items.iditem, items.iduser_owner, users.name as owner, items.name, items.date_posting, items.price_initial, items.status, items.image_extension from items INNER JOIN users on items.iduser_owner = users.iduser where iditem=?";
 						$stmt = $mysqli->prepare($sql);
 						$stmt->bind_param("s", $iditem);
 						$stmt->execute();
@@ -159,17 +148,17 @@
 						
 						if($row = $result->fetch_assoc()) 
 						{
-							echo "<h3>".$row['name']."</h3>";
-							echo "Pemilik : <b>".$row['owner']."</b>";
+							echo "<h3>".htmlspecialchars($row['name'])."</h3>";
+							echo "Pemilik : <b>".htmlspecialchars($row['owner'])."</b>";
 							echo "<br>";
 							echo "Nilai Awal Bid : Rp. ".number_format($row['price_initial']);
 							echo "<br>";
 							echo "Tanggal Postingan : ".$row['date_posting'];
 							echo "<br>";
 							echo "Status : ".$row['status'];
-							echo "<p><img style='height:400px; width:400px; border:3px solid black;' src='folder_item/".$row['name'].".".$row['image_extension']."'' alt='".$row['name']."'></p>";
+							echo "<p><img style='height:400px; width:400px; border:3px solid black;' src='folder_item/".htmlspecialchars($row['name']).".".htmlspecialchars($row['image_extension'])."'' alt='".htmlspecialchars($row['name'])."'></p>";
 
-							$sql2 = "select * from biddings where iditem=? ORDER BY price_offer ASC";
+							$sql2 = "select * from biddings where iditem=? ORDER BY price_offer DESC";
 							$stmt = $mysqli->prepare($sql2);
 							$stmt->bind_param("i", $iditem);
 							$stmt->execute();
@@ -179,20 +168,22 @@
 							echo "<h1>List Bidding</h1>";
 							echo "<table class='table'>";
 							echo "<thead><tr><th>Nama</th><th>Bid</th><th>Winner</th></tr></thead>";
-							while ($row2 = $result2->fetch_assoc())
+							$firstBid = true;
+                            while ($row2 = $result2->fetch_assoc())
 							{
 								echo "<tbody><tr>";
-								echo "<td>".$row2['iduser']."</td>";
+								echo "<td>".htmlspecialchars($row2['iduser'])."</td>";
 								echo "<td>".number_format($row2['price_offer'])."</td>";
-								if($row['iduser_owner'] == $_SESSION['mylogin_userid']) {
+								if($row['iduser_owner'] === $_SESSION['mylogin_userid']) {
 									if($row['status'] == "SOLD") {
 										if($row2['is_winner'] == 1) {
 											echo "<td><b>Winner</b></td>";
 										} else {
 											echo "<td></td>";
 										}
-									} else {
-										echo "<td><form id='frmWin' method='POST' action='process/detail_process.php?iditem=".$row['iditem']."&iduser_owner=".$row2['iduser']."&price_initial=".$row['price_initial']."'><input class='btn btn-info btn-xs' type='submit' name='btnWin' value='Win'></form></td>";
+									 } elseif ($firstBid && $row['status'] === 'OPEN') {
+                                        $firstBid = false;
+                                        echo "<td><form id='frmWin' method='POST' action='process/detail_process.php?iditem=".$row['iditem']."&iduser_owner=".rawurlencode($row2['iduser'])."&price_initial=".$row['price_initial']."'><input class='btn btn-info btn-xs' type='submit' name='btnWin' value='Win'></form></td>";
 									}
 								} else {
 									if($row['status'] == "SOLD") {
@@ -210,13 +201,12 @@
 							}
 							echo "</tbody></table>";
 						}
-						$mysqli->close();
-				} else {
-					header("location: login.php");
-				}
-					
-			?>
-		<form class="form-group" id="frmBid" method="POST" action="detail.php?iditem=<?=$_GET['iditem']?>&iduser_owner=<?=$_GET['iduser_owner']?>&price_initial=<?=$_GET['price_initial']?>">
+						else { exit('Item not found.'); }
+                        $mysqli->close();
+            ?>
+        <?php if ($row['status'] === 'OPEN' && $row['iduser_owner'] !== $idoffer): ?>
+        <form class="form-group" id="frmBid" method="POST" action="detail.php?iditem=<?=$iditem?>">
+
 		<div>
 			<label>Penawaran :</label>
 			<div class="input-icon left input-large margin-top-10">
@@ -227,18 +217,10 @@
 		<?php echo "<p style='color:red; font-weight: bold;'>".$msg."</p>"; ?>
 		<input class="btn btn-info" type="submit" name="submit" value="Bid">
 		</form>
+        <?php endif; ?>
 		<a class="btn btn-default" href="home.php">Back To Home</a>
 
-	<?php 
-		if($_GET['iduser_owner'] == $_SESSION['mylogin_userid'] or $row['status'] == "SOLD")
-		{
-			echo "<script type='text/javascript'>";
-			echo "$(document).ready(function(){";
-			echo "$('#frmBid').addClass('hide');";
-			echo "});";
-			echo "</script>";
-		}
-	?>
+	
 		</div>
 	</div>
 	<!-- END CONTENT -->
@@ -268,45 +250,13 @@
 <script src="assets/plugins/jquery.blockui.min.js" type="text/javascript"></script>
 <script src="assets/plugins/uniform/jquery.uniform.min.js" type="text/javascript"></script>
 <!-- END CORE PLUGINS -->
-<!-- BEGIN PAGE LEVEL PLUGINS -->
-<script src="assets/plugins/jqvmap/jqvmap/jquery.vmap.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.russia.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.world.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.europe.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.germany.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/maps/jquery.vmap.usa.js" type="text/javascript"></script>
-<script src="assets/plugins/jqvmap/jqvmap/data/jquery.vmap.sampledata.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery.peity.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery.pulsate.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery-knob/js/jquery.knob.js" type="text/javascript"></script>
-<script src="assets/plugins/flot/jquery.flot.js" type="text/javascript"></script>
-<script src="assets/plugins/flot/jquery.flot.resize.js" type="text/javascript"></script>
-<script src="assets/plugins/bootstrap-daterangepicker/moment.min.js" type="text/javascript"></script>
-<script src="assets/plugins/bootstrap-daterangepicker/daterangepicker.js" type="text/javascript"></script>
-<script src="assets/plugins/gritter/js/jquery.gritter.js" type="text/javascript"></script>
-<!-- IMPORTANT! fullcalendar depends on jquery-ui-1.10.3.custom.min.js for drag & drop support -->
-<script src="assets/plugins/fullcalendar/fullcalendar/fullcalendar.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery-easypiechart/jquery.easypiechart.min.js" type="text/javascript"></script>
-<script src="assets/plugins/jquery.sparkline.min.js" type="text/javascript"></script>
 <!-- END PAGE LEVEL PLUGINS -->
 <!-- BEGIN PAGE LEVEL SCRIPTS -->
 <script src="assets/scripts/app.js" type="text/javascript"></script>
-<script src="assets/scripts/index.js" type="text/javascript"></script>
-<script src="assets/scripts/tasks.js" type="text/javascript"></script>
 <!-- END PAGE LEVEL SCRIPTS -->
 <script>
 jQuery(document).ready(function() {    
    App.init(); // initlayout and core plugins
-   Index.init();
-   Index.initJQVMAP(); // init index page's custom scripts
-   Index.initCalendar(); // init index page's custom scripts
-   Index.initCharts(); // init index page's custom scripts
-   Index.initChat();
-   Index.initMiniCharts();
-   Index.initPeityElements();
-   Index.initKnowElements();
-   Index.initDashboardDaterange();
-   Tasks.initDashboardWidget();
 });
 </script>
 <!-- END JAVASCRIPTS -->

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Ilustrasi radio meja">
+ <defs><pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.5" fill="#3a322e"/></pattern></defs>
+ <rect width="400" height="400" fill="#dce6d2"/>
+ <ellipse cx="200" cy="304" rx="135" ry="12" fill="#b6c5ac"/>
+ <path d="M108 150v-39q0-18 20-18h144q20 0 20 18v39" fill="none" stroke="#183e38" stroke-width="13"/>
+ <rect x="60" y="134" width="280" height="160" rx="24" fill="#cf6446"/>
+ <circle cx="150" cy="215" r="62" fill="#ffe1b8"/>
+ <circle cx="150" cy="215" r="54" fill="url(#mesh)"/>
+ <rect x="227" y="174" width="90" height="28" rx="6" fill="#183e38"/>
+ <path d="M241 188h63" stroke="#dce6d2" stroke-width="4"/>
+ <path d="M278 179v18" stroke="#f7a957" stroke-width="5"/>
+ <circle cx="249" cy="248" r="21" fill="#fff1dd"/>
+ <circle cx="298" cy="248" r="17" fill="#fff1dd"/>
+</svg>

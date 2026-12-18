@@ -1,31 +1,28 @@
 <?php
-session_start();  
+session_start();
 
-if($_POST['btnsubmit']) {
-	$iduser = $_POST['idreg'];
-	$name = $_POST['namereg'];
-	$password = $_POST['passreg'];
-	$passwordrepeat = $_POST['passregrepeat'];
-
-	if($password != $passwordrepeat)
-	{
-		$_SESSION['error'] = "Password tidak sama";
-		header("location: ../register.php");
-	}
-	else 
-	{
-		$mysqli = new mysqli("localhost", "root", "", "mtt_lelangonline");
-
-		$salt = substr(sha1(session_id().strtotime("now")), 0, 10);
-		$pwd_hash = sha1(sha1($password).$salt);
-	
-		$sql = "INSERT INTO users VALUES(?,?,?,?)";
-		$stmt = $mysqli->prepare($sql);
-		$stmt->bind_param("ssss", $iduser, $name, $pwd_hash, $salt);
-		$stmt->execute();
-		$mysqli->close();
-
-		$_SESSION['statusReg'] = "Akun Berhasil Dibuat. Silahkan Login";
-		header("location: ../login.php");
-	}
+$iduser = $_POST['idreg'] ?? '';
+$name = $_POST['namereg'] ?? '';
+$password = $_POST['passreg'] ?? '';
+if (!is_string($iduser) || !is_string($name) || trim($iduser) === '' || trim($name) === ''
+    || strlen($iduser) > 45 || strlen($name) > 45) {
+    $_SESSION['error'] = 'Isi ID dan nama hingga 45 byte.';
+} elseif (!is_string($password) || strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
+    $_SESSION['error'] = 'Gunakan kata sandi sepanjang 8 sampai 72 byte.';
+} elseif ($password !== ($_POST['passregrepeat'] ?? null)) {
+    $_SESSION['error'] = 'Password tidak sama';
+} else {
+    try {
+        $mysqli = require __DIR__ . '/../database/connect.php';
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $mysqli->prepare('INSERT INTO users (iduser, name, password) VALUES (?, ?, ?)');
+        $stmt->bind_param('sss', $iduser, $name, $hash);
+        $stmt->execute();
+        $_SESSION['statusReg'] = 'Akun Berhasil Dibuat. Silahkan Login';
+        header('Location: ../login.php');
+        exit;
+    } catch (mysqli_sql_exception $error) {
+        $_SESSION['error'] = 'Pendaftaran gagal. Periksa ID atau coba lagi nanti.';
+    }
 }
+header('Location: ../register.php');

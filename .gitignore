@@ -1,0 +1,12 @@
+/database/*.sql
+!/database/mtt_lelangonline.sql
+.env
+.env.*
+!.env.example
+*.log
+*.sql.gz
+*.sqlite*
+/folder_item/*
+!/folder_item/Kamera Saku.svg
+!/folder_item/Radio Meja.svg
+!/folder_item/Jam Dinding.svg
