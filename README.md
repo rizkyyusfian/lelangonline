@@ -49,3 +49,7 @@ Back up any existing database before switching versions. Widen users.password to
 
 ## License
 This project is licensed under the [MIT License](LICENSE). You are free to use and modify the code as per the terms of the license.
+
+## Author
+
+Muhammad Rizky Yusfian Yusuf ([@rizkyyusfian](https://github.com/rizkyyusfian)). [MIT](LICENSE) covers original contributions only. Third-party assets, datasets and dependencies retain their own terms.
